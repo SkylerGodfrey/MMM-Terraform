@@ -3,12 +3,16 @@ package api
 import (
 	"errors"
 	"fmt"
+	"log"
+	"os"
+	"path/filepath"
 
 	"github.com/SkylerGodfrey/magicmirror-agent/internal/canvas"
 	"github.com/SkylerGodfrey/magicmirror-agent/internal/canvaseditor"
 	"github.com/SkylerGodfrey/magicmirror-agent/internal/chores"
 	"github.com/SkylerGodfrey/magicmirror-agent/internal/choresdb"
 	"github.com/SkylerGodfrey/magicmirror-agent/internal/config"
+	"github.com/SkylerGodfrey/magicmirror-agent/internal/gymphotos"
 	"github.com/SkylerGodfrey/magicmirror-agent/internal/mascot"
 	"github.com/SkylerGodfrey/magicmirror-agent/internal/mascoteditor"
 	"github.com/SkylerGodfrey/magicmirror-agent/internal/mmconfig"
@@ -29,6 +33,10 @@ type Server struct {
 	choresDBPath string // runtime-state SQLite; opened per-request (module owns it)
 	pokedexPath  string // Pokémon Theme v2 dataset (read-only; MMM-Chores owns it)
 	photoStore   *photos.Store
+	// MMM-UtahGymnastics photo slot: a second photos.Store for the PNG
+	// files, plus the caption manifest the module watches.
+	gymPhotoStore *photos.Store
+	gymManifest   *gymphotos.Store
 	rewardStore  *rewards.Store
 	canvasStore  *canvas.Store
 	mascotStore  *mascot.Store
@@ -76,6 +84,12 @@ func NewServer(cfg *config.Config) *Server {
 	}
 	s.canvasStore = canvas.NewStore(cfg.CanvasLayoutPath(), &canvasModuleLister{mm: s.mmManager})
 	s.mascotStore = mascot.NewStore(cfg.MascotLayoutPath())
+	gymPhotosDir := filepath.Join(cfg.GymnasticsDir(), "photos")
+	if err := os.MkdirAll(gymPhotosDir, 0o755); err != nil {
+		log.Printf("gymnastics photos dir %s: %v", gymPhotosDir, err)
+	}
+	s.gymPhotoStore = photos.NewStore(gymPhotosDir)
+	s.gymManifest = gymphotos.NewStore(filepath.Join(cfg.GymnasticsDir(), "manifest.json"))
 
 	s.setupRoutes()
 	return s
@@ -174,6 +188,8 @@ func (s *Server) setupRoutes() {
 	portalAPI.DELETE("/photos/:name", s.deletePhoto)
 	s.router.GET("/portal/photos/:name", s.servePhoto)
 	s.router.GET("/portal/thumbs/:name", s.servePhotoThumb)
+	// MMM-UtahGymnastics photo slot. These never restart MagicMirror.
+	s.registerGymPhotoRoutes(portalAPI)
 	portalAPI.GET("/rewards", s.listRewards)
 	portalAPI.POST("/rewards", s.createReward)
 	portalAPI.PUT("/rewards/:id", s.updateReward)

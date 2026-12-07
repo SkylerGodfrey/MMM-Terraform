@@ -809,6 +809,42 @@
     header, .card, footer { animation: none; }
     .tab { transition: none; }
   }
+  /* ---------- gymnastics (MMM-UtahGymnastics photo slot) ---------- */
+  .gym-form .row2 { margin-bottom: 0; }
+  .gym-form input[type="file"] { width: 100%; color: var(--ink-dim); font-size: 14px; }
+  .gym-list { display: flex; flex-direction: column; gap: 10px; margin-top: 14px; }
+  .gym-item {
+    display: flex; gap: 12px; align-items: center;
+    padding: 10px; border: 1px solid var(--line); border-radius: 16px; background: var(--bg-raised);
+  }
+  .gym-item.is-off { opacity: 0.55; }
+  .gym-item.is-selected { border-color: rgba(240, 180, 84, 0.55); }
+  .gym-thumb {
+    flex: none; width: 56px; height: 84px; border-radius: 10px; object-fit: contain;
+    background: repeating-conic-gradient(#3a3d44 0% 25%, #2a2d33 0% 50%) 50% / 14px 14px;
+  }
+  .gym-meta { flex: 1; min-width: 0; }
+  .gym-meta b { display: block; font-size: 15.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .gym-meta span { font-size: 13px; color: var(--ink-dim); }
+  .gym-actions { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; max-width: 170px; }
+  .gym-actions button {
+    padding: 7px 10px; border-radius: 10px; border: 1px solid var(--line);
+    background: none; color: var(--ink); font: inherit; font-size: 13px; cursor: pointer;
+  }
+  .gym-actions button.del { color: var(--bad); }
+  .gym-preview-wrap { display: flex; justify-content: center; margin-top: 8px; }
+  .gym-preview {
+    position: relative; background: #000; border: 1px solid var(--line); border-radius: 8px;
+    overflow: hidden; transform-origin: top left;
+  }
+  .gym-preview .gp-box { position: absolute; background: rgba(255,255,255,0.08); color: rgba(255,255,255,0.45);
+    font-size: 40px; display: flex; align-items: center; justify-content: center; }
+  .gym-preview .gp-slot { position: absolute; display: flex; align-items: flex-end; justify-content: center;
+    outline: 3px dashed rgba(240, 180, 84, 0.6); }
+  .gym-preview .gp-slot img { max-width: 100%; max-height: 100%; object-fit: contain; }
+  .gym-preview .gp-cap { position: absolute; text-align: center; color: #fff; }
+  .gym-preview .gp-cap b { display: block; font-size: 36px; }
+  .gym-preview .gp-cap span { display: block; font-size: 30px; color: #9aa0a6; }
 </style>
 </head>
 <body>
@@ -848,6 +884,39 @@
       <div class="upload-banner" id="upload-banner"><span class="spin" aria-hidden="true"></span><span id="upload-text"></span></div>
       <div id="photos-root"><p class="empty-note">Fetching the album…</p></div>
       <p class="photo-note">Tap a photo to view or remove it. The mirror refreshes itself shortly after changes.</p>
+    </section>
+
+    <section id="panel-gymnastics" role="tabpanel" aria-labelledby="tab-gymnastics" hidden>
+      <div class="card">
+        <form class="gym-form" id="gym-form">
+          <div class="field">
+            <label for="gym-file">Cut-out photo (PNG, background removed)</label>
+            <input type="file" id="gym-file" name="photo" accept="image/png" required>
+          </div>
+          <div class="field">
+            <label for="gym-name">Name</label>
+            <input type="text" id="gym-name" name="name" placeholder="As RTN spells it, e.g. Ava Lopez" required>
+          </div>
+          <div class="row2">
+            <div class="field">
+              <label for="gym-role">Role</label>
+              <input type="text" id="gym-role" name="role" placeholder="Senior · Beam, Floor">
+            </div>
+            <div class="field">
+              <label for="gym-kind">Kind</label>
+              <select id="gym-kind" name="kind"><option value="athlete">Athlete</option><option value="coach">Coach</option></select>
+            </div>
+          </div>
+          <button type="submit" class="btn primary" id="gym-submit" style="width:100%">Upload</button>
+          <p class="field-hint" id="gym-hint"></p>
+        </form>
+      </div>
+      <div class="card">
+        <div class="field"><label>Preview on the mirror</label></div>
+        <div class="gym-preview-wrap" id="gym-preview-wrap"></div>
+      </div>
+      <div id="gym-root"><p class="empty-note">Loading gymnastics photos…</p></div>
+      <p class="photo-note">Shown beside Utah's scores. Not live: the photos take turns. During a meet: the athlete who just scored, matched by name. Changes reach the mirror in a few seconds without a restart.</p>
     </section>
 
     <section id="panel-packs" role="tabpanel" aria-labelledby="tab-packs" hidden>
@@ -1158,6 +1227,13 @@
       </svg>
       Photos
     </button>
+    <button class="tab" id="tab-gymnastics" role="tab" aria-selected="false" aria-controls="panel-gymnastics" data-panel="gymnastics">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="12" cy="4.5" r="2"/>
+        <path d="M12 7.5v6M12 9 6 5M12 9l6-4M12 13.5 4 18M12 13.5l8 4.5"/>
+      </svg>
+      Gym
+    </button>
     <button class="tab" id="tab-packs" role="tab" aria-selected="false" aria-controls="panel-packs" data-panel="packs">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <path d="M12 2 3 7v10l9 5 9-5V7z"/>
@@ -1187,6 +1263,7 @@
     var photosLoaded = false;
     var rewardsLoaded = false;
     var packsLoaded = false;
+    var gymLoaded = false;
     var fabLabels = { chores: "Add chore", rewards: "Add reward", photos: "Add photos", packs: "Add pack" };
     var fabTabs = { chores: true, rewards: true, photos: true, packs: true };
     function show(name) {
@@ -1205,6 +1282,10 @@
       if (name === "rewards" && !rewardsLoaded) {
         rewardsLoaded = true;
         loadRewards();
+      }
+      if (name === "gymnastics" && !gymLoaded) {
+        gymLoaded = true;
+        loadGymPhotos();
       }
       if (name === "packs" && !packsLoaded) {
         packsLoaded = true;
@@ -2366,6 +2447,197 @@
         }
         if (nextText) box.appendChild(el("div", "s-next", nextText));
       }
+    }
+
+    /* ---------- gymnastics photos (MMM-UtahGymnastics) ---------- */
+    // Keep in step with MMM-UtahGymnastics.css (--ug-* custom properties).
+    var GYM_LAYOUT = {
+      screenW: 1080, screenH: 1920, footerH: 140,
+      headlineH: 360, stripH: 140, bodyTop: 20,
+      tableW: 640, gap: 20, photoW: 420, photoH: 900, captionTop: 12
+    };
+    var gymItems = [];
+    var gymSelected = null;
+
+    function gymPhotoURL(file) { return "/portal/gym/photos/" + encodeURIComponent(file); }
+
+    function loadGymPhotos() {
+      return api("/gym/photos").then(function (body) {
+        gymItems = body.items || [];
+        if (gymSelected && !gymItems.some(function (i) { return i.file === gymSelected; })) gymSelected = null;
+        if (!gymSelected && gymItems.length) gymSelected = gymItems[0].file;
+        renderGymPhotos(gymItems);
+        renderGymPreview(gymItems.filter(function (i) { return i.file === gymSelected; })[0] || null);
+      }).catch(function (err) {
+        $("gym-root").innerHTML = "";
+        var note = document.createElement("p");
+        note.className = "empty-note";
+        note.textContent = "Couldn't load the gymnastics photos: " + err.message;
+        $("gym-root").appendChild(note);
+      });
+    }
+
+    function renderGymPhotos(items) {
+      var root = $("gym-root");
+      root.innerHTML = "";
+      if (!items.length) {
+        var note = document.createElement("p");
+        note.className = "empty-note";
+        note.textContent = "No gymnastics photos yet. Upload a cut-out above.";
+        root.appendChild(note);
+        return;
+      }
+      var list = document.createElement("div");
+      list.className = "gym-list";
+      items.forEach(function (item, idx) {
+        var row = document.createElement("div");
+        row.className = "gym-item" + (item.enabled ? "" : " is-off") + (item.file === gymSelected ? " is-selected" : "");
+        var img = document.createElement("img");
+        img.className = "gym-thumb";
+        img.loading = "lazy";
+        img.src = gymPhotoURL(item.file);
+        img.alt = "";
+        row.appendChild(img);
+        var meta = document.createElement("div");
+        meta.className = "gym-meta";
+        var b = document.createElement("b");
+        b.textContent = item.name;
+        var span = document.createElement("span");
+        span.textContent = [item.kind === "coach" ? "Coach" : "Athlete", item.role, item.enabled ? "" : "hidden"].filter(Boolean).join(" · ");
+        meta.appendChild(b);
+        meta.appendChild(span);
+        row.appendChild(meta);
+        var actions = document.createElement("div");
+        actions.className = "gym-actions";
+        function action(label, fn, cls) {
+          var btn = document.createElement("button");
+          btn.type = "button";
+          btn.textContent = label;
+          if (cls) btn.className = cls;
+          btn.addEventListener("click", fn);
+          actions.appendChild(btn);
+        }
+        action("Preview", function () { gymSelected = item.file; renderGymPhotos(gymItems); renderGymPreview(item); });
+        action(item.enabled ? "Hide" : "Show", function () { saveGymEntry(item.file, { enabled: !item.enabled }); });
+        if (idx > 0) action("↑", function () { moveGymPhoto(idx, -1); });
+        if (idx < items.length - 1) action("↓", function () { moveGymPhoto(idx, 1); });
+        action("Edit", function () { editGymPhoto(item); });
+        action("Delete", function () {
+          if (!window.confirm("Remove " + item.name + " from the gymnastics photos?")) return;
+          api("/gym/photos/" + encodeURIComponent(item.file), { method: "DELETE" })
+            .then(loadGymPhotos).catch(function (err) { toast(err.message); });
+        }, "del");
+        row.appendChild(actions);
+        list.appendChild(row);
+      });
+      root.appendChild(list);
+    }
+
+    function saveGymEntry(file, patch) {
+      return api("/gym/photos/" + encodeURIComponent(file), {
+        method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(patch)
+      }).then(loadGymPhotos).catch(function (err) { toast(err.message); });
+    }
+
+    function editGymPhoto(item) {
+      var name = window.prompt("Name (as RTN spells it)", item.name);
+      if (name === null) return;
+      var role = window.prompt("Role", item.role || "");
+      if (role === null) return;
+      var baked = window.confirm("Does the image already have a caption in it?\nOK = yes (the mirror won't draw one), Cancel = no");
+      saveGymEntry(item.file, { name: name, role: role, captionBakedIn: baked });
+    }
+
+    function moveGymPhoto(idx, delta) {
+      var files = gymItems.map(function (i) { return i.file; });
+      var moved = files.splice(idx, 1)[0];
+      files.splice(idx + delta, 0, moved);
+      saveGymOrder(files);
+    }
+
+    function saveGymOrder(files) {
+      return api("/gym/photos-order", {
+        method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ files: files })
+      }).then(loadGymPhotos).catch(function (err) { toast(err.message); });
+    }
+
+    function uploadGymPhoto(form) {
+      var hint = $("gym-hint");
+      var submit = $("gym-submit");
+      hint.className = "field-hint";
+      hint.textContent = "Uploading…";
+      submit.disabled = true;
+      return api("/gym/photos", { method: "POST", body: new FormData(form) }).then(function (body) {
+        var warnings = body.warnings || [];
+        hint.className = "field-hint" + (warnings.length ? " warn" : "");
+        hint.textContent = warnings.length ? "Added, but: " + warnings.join(" ") : "Added " + body.entry.name + ".";
+        form.reset();
+        gymSelected = body.entry.file;
+        return loadGymPhotos();
+      }).catch(function (err) {
+        hint.className = "field-hint warn";
+        hint.textContent = err.message;
+      }).then(function () { submit.disabled = false; });
+    }
+
+    $("gym-form").addEventListener("submit", function (e) {
+      e.preventDefault();
+      uploadGymPhoto(this);
+    });
+
+    // Box preview: the 1080x1920 screen scaled to the panel, with the
+    // headline, strip and table areas shaded and the photo in its real slot.
+    function renderGymPreview(item) {
+      var L = GYM_LAYOUT;
+      var wrap = $("gym-preview-wrap");
+      wrap.innerHTML = "";
+      var scale = Math.min(1, (wrap.clientWidth || 300) / L.screenW, 520 / L.screenH);
+      var outer = document.createElement("div");
+      outer.style.width = Math.round(L.screenW * scale) + "px";
+      outer.style.height = Math.round(L.screenH * scale) + "px";
+      var screen = document.createElement("div");
+      screen.className = "gym-preview";
+      screen.style.width = L.screenW + "px";
+      screen.style.height = L.screenH + "px";
+      screen.style.transform = "scale(" + scale + ")";
+      function box(x, y, w, h, label, cls) {
+        var d = document.createElement("div");
+        d.className = cls || "gp-box";
+        d.style.left = x + "px"; d.style.top = y + "px";
+        d.style.width = w + "px"; d.style.height = h + "px";
+        if (label) d.textContent = label;
+        screen.appendChild(d);
+        return d;
+      }
+      var bodyY = L.headlineH + L.stripH + L.bodyTop;
+      box(0, 0, L.screenW, L.headlineH - 4, "UTAH 197.425 – 196.850");
+      box(0, L.headlineH, L.screenW, L.stripH - 4, "Vault · Bars · Beam · Floor");
+      box(0, bodyY, L.tableW, L.photoH, "Scores");
+      box(0, L.screenH - L.footerH, L.screenW, L.footerH, "① ② ③ ④");
+      var slotX = L.tableW + L.gap;
+      var slot = box(slotX, bodyY, L.photoW, L.photoH, "", "gp-slot");
+      var cap = box(slotX, bodyY + L.photoH + L.captionTop, L.photoW, 140, "", "gp-cap");
+      if (item) {
+        var img = document.createElement("img");
+        img.src = gymPhotoURL(item.file);
+        img.alt = item.name;
+        slot.appendChild(img);
+        if (!item.captionBakedIn) {
+          var b = document.createElement("b"); b.textContent = "Meet the team";
+          var n = document.createElement("span"); n.textContent = item.name;
+          var r = document.createElement("span"); r.textContent = item.role || "";
+          cap.appendChild(b); cap.appendChild(n); cap.appendChild(r);
+        }
+      } else {
+        slot.textContent = "";
+        var hint = document.createElement("div");
+        hint.className = "gp-box";
+        hint.style.position = "static"; hint.style.width = "100%"; hint.style.height = "100%";
+        hint.textContent = "Photo";
+        slot.appendChild(hint);
+      }
+      outer.appendChild(screen);
+      wrap.appendChild(outer);
     }
 
     /* ---------- photos ---------- */

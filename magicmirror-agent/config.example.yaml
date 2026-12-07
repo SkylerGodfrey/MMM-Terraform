@@ -27,6 +27,9 @@ portal:
   # Slideshow album directory managed by the family portal
   # (defaults to <install>/modules/MagicMirrorPhotos)
   # photos_dir: "/home/pi/MagicMirror/modules/MagicMirrorPhotos"
+  # MMM-UtahGymnastics data folder (photos/ and manifest.json)
+  # (defaults to <install>/config/utah-gymnastics)
+  # gymnastics_dir: "/home/sgodfrey/MagicMirror/config/utah-gymnastics"
 
 auth:
   # Enable API key authentication (recommended for remote access)
