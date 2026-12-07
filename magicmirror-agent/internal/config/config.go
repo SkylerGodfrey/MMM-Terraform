@@ -23,6 +23,7 @@ type PortalConfig struct {
 	RewardsFile      string `mapstructure:"rewards_file"`
 	RewardsImagesDir string `mapstructure:"rewards_images_dir"`
 	PokedexPath      string `mapstructure:"pokedex_path"`
+	GymnasticsDir    string `mapstructure:"gymnastics_dir"`
 }
 
 // ServerConfig holds HTTP server settings
@@ -92,6 +93,17 @@ func (c *Config) PhotosDir() string {
 		return c.Portal.PhotosDir
 	}
 	return filepath.Join(c.MagicMirror.InstallPath(), "modules", "MagicMirrorPhotos")
+}
+
+// GymnasticsDir returns the MMM-UtahGymnastics shared data folder: the
+// agent writes photos/*.png and manifest.json there; the module reads them.
+// It sits under config/ so module redeploys don't touch it and
+// MMM-Remote-Control doesn't list it as a module.
+func (c *Config) GymnasticsDir() string {
+	if c.Portal.GymnasticsDir != "" {
+		return c.Portal.GymnasticsDir
+	}
+	return filepath.Join(c.MagicMirror.InstallPath(), "config", "utah-gymnastics")
 }
 
 // RewardsFile returns the configured rewards.yaml path, defaulting next
